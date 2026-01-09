@@ -27,30 +27,36 @@ sealed class Screen(val route: String) {
     }
     
     // Event Screens
-    object EventDetail : Screen("event_detail/{eventId}") {
-        fun createRoute(eventId: Int) = "event_detail/$eventId"
+    object EventDetail : Screen("event_detail/{groupId}/{eventId}") {
+        fun createRoute(groupId: Int, eventId: Int) = "event_detail/$groupId/$eventId"
     }
-    object CreateEvent : Screen("create_event")
-    object EditEvent : Screen("edit_event/{eventId}") {
-        fun createRoute(eventId: Int) = "edit_event/$eventId"
+    object CreateEvent : Screen("create_event/{groupId}") {
+        fun createRoute(groupId: Int) = "create_event/$groupId"
+    }
+    object EditEvent : Screen("edit_event/{groupId}/{eventId}") {
+        fun createRoute(groupId: Int, eventId: Int) = "edit_event/$groupId/$eventId"
     }
     
     // Task Screens
-    object TaskDetail : Screen("task_detail/{taskId}") {
-        fun createRoute(taskId: Int) = "task_detail/$taskId"
+    object TaskDetail : Screen("task_detail/{groupId}/{taskId}") {
+        fun createRoute(groupId: Int, taskId: Int) = "task_detail/$groupId/$taskId"
     }
-    object CreateTask : Screen("create_task")
-    object EditTask : Screen("edit_task/{taskId}") {
-        fun createRoute(taskId: Int) = "edit_task/$taskId"
+    object CreateTask : Screen("create_task/{groupId}") {
+        fun createRoute(groupId: Int) = "create_task/$groupId"
+    }
+    object EditTask : Screen("edit_task/{groupId}/{taskId}") {
+        fun createRoute(groupId: Int, taskId: Int) = "edit_task/$groupId/$taskId"
     }
     
     // Note Screens
-    object NoteDetail : Screen("note_detail/{noteId}") {
-        fun createRoute(noteId: Int) = "note_detail/$noteId"
+    object NoteDetail : Screen("note_detail/{groupId}/{noteId}") {
+        fun createRoute(groupId: Int, noteId: Int) = "note_detail/$groupId/$noteId"
     }
-    object CreateNote : Screen("create_note")
-    object EditNote : Screen("edit_note/{noteId}") {
-        fun createRoute(noteId: Int) = "edit_note/$noteId"
+    object CreateNote : Screen("create_note/{groupId}") {
+        fun createRoute(groupId: Int) = "create_note/$groupId"
+    }
+    object EditNote : Screen("edit_note/{groupId}/{noteId}") {
+        fun createRoute(groupId: Int, noteId: Int) = "edit_note/$groupId/$noteId"
     }
     
     // Label Screens

@@ -36,6 +36,12 @@ sealed class BottomNavItem(
 @Composable
 fun MainScreen(
     onLogout: () -> Unit,
+    onNavigateToEventDetail: (Int, Int) -> Unit = { _, _ -> },
+    onNavigateToCreateEvent: (Int) -> Unit = {},
+    onNavigateToTaskDetail: (Int, Int) -> Unit = { _, _ -> },
+    onNavigateToCreateTask: (Int) -> Unit = {},
+    onNavigateToNoteDetail: (Int, Int) -> Unit = { _, _ -> },
+    onNavigateToCreateNote: (Int) -> Unit = {},
     viewModel: MainViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
@@ -93,22 +99,46 @@ fun MainScreen(
             composable(Screen.Calendar.route) {
                 CalendarScreen(
                     currentGroupId = uiState.currentGroupId,
-                    onNavigateToEventDetail = { /* TODO: 导航到事件详情 */ },
-                    onNavigateToCreateEvent = { /* TODO: 导航到创建事件 */ }
+                    onNavigateToEventDetail = { eventId ->
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToEventDetail(groupId, eventId)
+                        }
+                    },
+                    onNavigateToCreateEvent = {
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToCreateEvent(groupId)
+                        }
+                    }
                 )
             }
             composable(Screen.Tasks.route) {
                 TaskListScreen(
                     currentGroupId = uiState.currentGroupId,
-                    onNavigateToTaskDetail = { /* TODO: 导航到任务详情 */ },
-                    onNavigateToCreateTask = { /* TODO: 导航到创建任务 */ }
+                    onNavigateToTaskDetail = { taskId ->
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToTaskDetail(groupId, taskId)
+                        }
+                    },
+                    onNavigateToCreateTask = {
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToCreateTask(groupId)
+                        }
+                    }
                 )
             }
             composable(Screen.Notes.route) {
                 NoteListScreen(
                     currentGroupId = uiState.currentGroupId,
-                    onNavigateToNoteDetail = { /* TODO: 导航到笔记详情 */ },
-                    onNavigateToCreateNote = { /* TODO: 导航到创建笔记 */ }
+                    onNavigateToNoteDetail = { noteId ->
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToNoteDetail(groupId, noteId)
+                        }
+                    },
+                    onNavigateToCreateNote = {
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToCreateNote(groupId)
+                        }
+                    }
                 )
             }
         }
