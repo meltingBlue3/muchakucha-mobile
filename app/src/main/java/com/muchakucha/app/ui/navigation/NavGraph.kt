@@ -104,6 +104,54 @@ fun MuchakuchaNavHost(
                 },
                 onNavigateToCreateNote = { groupId ->
                     navController.navigate(Screen.CreateNote.createRoute(groupId))
+                },
+                onNavigateToGroupList = {
+                    navController.navigate(Screen.GroupList.route)
+                },
+                onNavigateToCreateGroup = {
+                    navController.navigate(Screen.CreateGroup.route)
+                }
+            )
+        }
+        
+        // Group Management Screens
+        composable(Screen.GroupList.route) {
+            com.muchakucha.app.ui.screens.group.GroupListScreen(
+                onNavigateToCreateGroup = {
+                    navController.navigate(Screen.CreateGroup.route)
+                },
+                onNavigateToGroupDetail = { groupId ->
+                    navController.navigate(Screen.GroupDetail.createRoute(groupId))
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        
+        composable(Screen.CreateGroup.route) {
+            com.muchakucha.app.ui.screens.group.CreateGroupScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onGroupCreated = { groupId ->
+                    navController.popBackStack()
+                }
+            )
+        }
+        
+        composable(
+            route = Screen.GroupDetail.route,
+            arguments = listOf(navArgument("groupId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val groupId = backStackEntry.arguments?.getInt("groupId") ?: return@composable
+            com.muchakucha.app.ui.screens.group.GroupDetailScreen(
+                groupId = groupId,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToMembers = { groupId ->
+                    navController.navigate(Screen.MemberManagement.createRoute(groupId))
                 }
             )
         }

@@ -1,13 +1,15 @@
 package com.muchakucha.app.ui.screens.main
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -15,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.muchakucha.app.domain.model.Group
 import com.muchakucha.app.ui.navigation.Screen
 import com.muchakucha.app.ui.screens.home.HomeScreen
 import com.muchakucha.app.ui.screens.calendar.CalendarScreen
@@ -42,6 +45,8 @@ fun MainScreen(
     onNavigateToCreateTask: (Int) -> Unit = {},
     onNavigateToNoteDetail: (Int, Int) -> Unit = { _, _ -> },
     onNavigateToCreateNote: (Int) -> Unit = {},
+    onNavigateToGroupList: () -> Unit = {},
+    onNavigateToCreateGroup: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
@@ -59,7 +64,12 @@ fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Muchakucha") },
+                title = {
+                    GroupSelector(
+                        currentGroupName = uiState.currentGroupName,
+                        onClick = { viewModel.showGroupPicker() }
+                    )
+                },
                 actions = {
                     IconButton(onClick = { /* TODO: Open drawer */ }) {
                         Icon(Icons.Default.Menu, contentDescription = "菜单")
@@ -142,5 +152,160 @@ fun MainScreen(
                 )
             }
         }
+        
+        // 群组选择器对话框
+        if (uiState.showGroupPicker) {
+            GroupPickerDialog(
+                groups = uiState.groups,
+                currentGroupId = uiState.currentGroupId,
+                onGroupSelected = { group ->
+                    viewModel.selectGroup(group.id, group.name)
+                },
+                onCreateGroup = {
+                    viewModel.hideGroupPicker()
+                    onNavigateToCreateGroup()
+                },
+                onManageGroups = {
+                    viewModel.hideGroupPicker()
+                    onNavigateToGroupList()
+                },
+                onDismiss = { viewModel.hideGroupPicker() }
+            )
+        }
     }
+}
+
+@Composable
+fun GroupSelector(
+    currentGroupName: String?,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Group,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = currentGroupName ?: "未选择群组",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Icon(
+            imageVector = Icons.Default.ArrowDropDown,
+            contentDescription = "选择群组"
+        )
+    }
+}
+
+@Composable
+fun GroupPickerDialog(
+    groups: List<Group>,
+    currentGroupId: Int?,
+    onGroupSelected: (Group) -> Unit,
+    onCreateGroup: () -> Unit,
+    onManageGroups: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("选择群组") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (groups.isEmpty()) {
+                    Text(
+                        text = "暂无群组，请先创建一个",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    groups.forEach { group ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onGroupSelected(group) }
+                                .padding(vertical = 12.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            RadioButton(
+                                selected = group.id == currentGroupId,
+                                onClick = { onGroupSelected(group) }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = group.name,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                if (group.description != null) {
+                                    Text(
+                                        text = group.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                Divider(modifier = Modifier.padding(vertical = 8.dp))
+                
+                // 创建群组
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onCreateGroup)
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "创建新群组",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                
+                // 管理群组
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onManageGroups)
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "管理群组",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("关闭")
+            }
+        }
+    )
 }
