@@ -95,6 +95,37 @@ fun MainScreen(
                     )
                 }
             }
+        },
+        floatingActionButton = {
+            when (currentDestination?.route) {
+                Screen.Calendar.route -> {
+                    FloatingActionButton(onClick = {
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToCreateEvent(groupId)
+                        }
+                    }) {
+                        Icon(Icons.Default.Add, contentDescription = "创建事件")
+                    }
+                }
+                Screen.Tasks.route -> {
+                    FloatingActionButton(onClick = {
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToCreateTask(groupId)
+                        }
+                    }) {
+                        Icon(Icons.Default.Add, contentDescription = "创建任务")
+                    }
+                }
+                Screen.Notes.route -> {
+                    FloatingActionButton(onClick = {
+                        uiState.currentGroupId?.let { groupId ->
+                            onNavigateToCreateNote(groupId)
+                        }
+                    }) {
+                        Icon(Icons.Default.Add, contentDescription = "创建笔记")
+                    }
+                }
+            }
         }
     ) { padding ->
         NavHost(
@@ -112,11 +143,6 @@ fun MainScreen(
                         uiState.currentGroupId?.let { groupId ->
                             onNavigateToEventDetail(groupId, eventId)
                         }
-                    },
-                    onNavigateToCreateEvent = {
-                        uiState.currentGroupId?.let { groupId ->
-                            onNavigateToCreateEvent(groupId)
-                        }
                     }
                 )
             }
@@ -127,11 +153,6 @@ fun MainScreen(
                         uiState.currentGroupId?.let { groupId ->
                             onNavigateToTaskDetail(groupId, taskId)
                         }
-                    },
-                    onNavigateToCreateTask = {
-                        uiState.currentGroupId?.let { groupId ->
-                            onNavigateToCreateTask(groupId)
-                        }
                     }
                 )
             }
@@ -141,11 +162,6 @@ fun MainScreen(
                     onNavigateToNoteDetail = { noteId ->
                         uiState.currentGroupId?.let { groupId ->
                             onNavigateToNoteDetail(groupId, noteId)
-                        }
-                    },
-                    onNavigateToCreateNote = {
-                        uiState.currentGroupId?.let { groupId ->
-                            onNavigateToCreateNote(groupId)
                         }
                     }
                 )

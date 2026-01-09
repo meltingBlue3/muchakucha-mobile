@@ -18,12 +18,10 @@ import com.muchakucha.app.domain.model.Event
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     currentGroupId: Int?,
     onNavigateToEventDetail: (Int) -> Unit,
-    onNavigateToCreateEvent: () -> Unit,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -33,28 +31,7 @@ fun CalendarScreen(
         currentGroupId?.let { viewModel.loadEvents() }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("日历") },
-                actions = {
-                    IconButton(onClick = { /* TODO: 筛选 */ }) {
-                        Icon(Icons.Default.FilterList, contentDescription = "筛选")
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onNavigateToCreateEvent) {
-                Icon(Icons.Default.Add, contentDescription = "创建事件")
-            }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+    Column(modifier = Modifier.fillMaxSize()) {
             // 简单的月份选择器
             MonthSelector(
                 currentMonth = uiState.currentMonth,
@@ -113,11 +90,11 @@ fun CalendarScreen(
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        Button(onClick = onNavigateToCreateEvent) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("创建事件")
-                        }
+                        Text(
+                            text = "点击右下角按钮创建事件",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 else -> {
@@ -136,7 +113,6 @@ fun CalendarScreen(
                 }
             }
         }
-    }
 }
 
 @Composable

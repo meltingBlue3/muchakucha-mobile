@@ -19,12 +19,10 @@ import com.muchakucha.app.domain.model.TaskPriority
 import com.muchakucha.app.domain.model.TaskStatus
 import com.muchakucha.app.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskListScreen(
     currentGroupId: Int?,
     onNavigateToTaskDetail: (Int) -> Unit,
-    onNavigateToCreateTask: () -> Unit,
     viewModel: TaskListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -34,28 +32,7 @@ fun TaskListScreen(
         currentGroupId?.let { viewModel.loadTasks() }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("任务") },
-                actions = {
-                    IconButton(onClick = { /* TODO: 筛选 */ }) {
-                        Icon(Icons.Default.FilterList, contentDescription = "筛选")
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onNavigateToCreateTask) {
-                Icon(Icons.Default.Add, contentDescription = "创建任务")
-            }
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+    Box(modifier = Modifier.fillMaxSize()) {
             when {
                 uiState.isLoading -> {
                     CircularProgressIndicator(
@@ -100,11 +77,11 @@ fun TaskListScreen(
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        Button(onClick = onNavigateToCreateTask) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("创建任务")
-                        }
+                        Text(
+                            text = "点击右下角按钮创建任务",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 else -> {
@@ -176,7 +153,6 @@ fun TaskListScreen(
                 }
             }
         }
-    }
 }
 
 @Composable

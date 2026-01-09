@@ -15,12 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.muchakucha.app.domain.model.Note
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteListScreen(
     currentGroupId: Int?,
     onNavigateToNoteDetail: (Int) -> Unit,
-    onNavigateToCreateNote: () -> Unit,
     viewModel: NoteListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -30,23 +28,7 @@ fun NoteListScreen(
         currentGroupId?.let { viewModel.loadNotes() }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("笔记") }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onNavigateToCreateNote) {
-                Icon(Icons.Default.Add, contentDescription = "创建笔记")
-            }
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+    Box(modifier = Modifier.fillMaxSize()) {
             when {
                 uiState.isLoading -> {
                     CircularProgressIndicator(
@@ -91,11 +73,11 @@ fun NoteListScreen(
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        Button(onClick = onNavigateToCreateNote) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("创建笔记")
-                        }
+                        Text(
+                            text = "点击右下角按钮创建笔记",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 else -> {
@@ -114,7 +96,6 @@ fun NoteListScreen(
                 }
             }
         }
-    }
 }
 
 @Composable
