@@ -38,7 +38,6 @@ sealed class BottomNavItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    onLogout: () -> Unit,
     onNavigateToEventDetail: (Int, Int) -> Unit = { _, _ -> },
     onNavigateToCreateEvent: (Int) -> Unit = {},
     onNavigateToTaskDetail: (Int, Int) -> Unit = { _, _ -> },

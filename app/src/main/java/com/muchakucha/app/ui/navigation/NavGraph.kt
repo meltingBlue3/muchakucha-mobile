@@ -82,11 +82,6 @@ fun MuchakuchaNavHost(
         // Main App (with nested navigation)
         composable(Screen.Main.route) {
             MainScreen(
-                onLogout = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Main.route) { inclusive = true }
-                    }
-                },
                 onNavigateToEventDetail = { groupId, eventId ->
                     navController.navigate(Screen.EventDetail.createRoute(groupId, eventId))
                 },
@@ -134,7 +129,7 @@ fun MuchakuchaNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
-                onGroupCreated = { groupId ->
+                onGroupCreated = { _ ->
                     navController.popBackStack()
                 }
             )
@@ -150,7 +145,7 @@ fun MuchakuchaNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
-                onNavigateToMembers = { groupId ->
+                onNavigateToMembers = {
                     navController.navigate(Screen.MemberManagement.createRoute(groupId))
                 }
             )
