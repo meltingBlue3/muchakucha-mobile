@@ -15,7 +15,7 @@ import javax.inject.Inject
 
 data class NoteListUiState(
     val notes: List<Note> = emptyList(),
-    val currentGroupId: Int = 1, // TODO: 从全局状态获取
+    val currentGroupId: Int? = null,
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -28,11 +28,17 @@ class NoteListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(NoteListUiState())
     val uiState: StateFlow<NoteListUiState> = _uiState.asStateFlow()
 
+    fun setGroupId(groupId: Int?) {
+        _uiState.update { it.copy(currentGroupId = groupId) }
+    }
+
     fun loadNotes() {
+        val groupId = _uiState.value.currentGroupId ?: return
+        
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             
-            when (val result = noteRepository.getNotes(_uiState.value.currentGroupId)) {
+            when (val result = noteRepository.getNotes(groupId)) {
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(

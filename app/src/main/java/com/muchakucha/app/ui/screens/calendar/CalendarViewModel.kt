@@ -19,7 +19,7 @@ import javax.inject.Inject
 data class CalendarUiState(
     val events: List<Event> = emptyList(),
     val currentMonth: String = "",
-    val currentGroupId: Int = 1, // TODO: 从全局状态获取
+    val currentGroupId: Int? = null,
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -38,7 +38,13 @@ class CalendarViewModel @Inject constructor(
         updateMonthDisplay()
     }
 
+    fun setGroupId(groupId: Int?) {
+        _uiState.update { it.copy(currentGroupId = groupId) }
+    }
+
     fun loadEvents() {
+        val groupId = _uiState.value.currentGroupId ?: return
+        
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             
@@ -47,7 +53,7 @@ class CalendarViewModel @Inject constructor(
             val endDate = currentYearMonth.atEndOfMonth().toString() + "T23:59:59"
             
             when (val result = eventRepository.getEvents(
-                groupId = _uiState.value.currentGroupId,
+                groupId = groupId,
                 startDate = startDate,
                 endDate = endDate
             )) {

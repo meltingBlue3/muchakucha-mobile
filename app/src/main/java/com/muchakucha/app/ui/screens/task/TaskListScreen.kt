@@ -22,14 +22,16 @@ import com.muchakucha.app.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskListScreen(
+    currentGroupId: Int?,
     onNavigateToTaskDetail: (Int) -> Unit,
     onNavigateToCreateTask: () -> Unit,
     viewModel: TaskListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     
-    LaunchedEffect(Unit) {
-        viewModel.loadTasks()
+    LaunchedEffect(currentGroupId) {
+        viewModel.setGroupId(currentGroupId)
+        currentGroupId?.let { viewModel.loadTasks() }
     }
 
     Scaffold(

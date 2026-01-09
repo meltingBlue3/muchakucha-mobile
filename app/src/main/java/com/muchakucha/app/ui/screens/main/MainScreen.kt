@@ -17,6 +17,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.muchakucha.app.ui.navigation.Screen
 import com.muchakucha.app.ui.screens.home.HomeScreen
+import com.muchakucha.app.ui.screens.calendar.CalendarScreen
+import com.muchakucha.app.ui.screens.task.TaskListScreen
+import com.muchakucha.app.ui.screens.note.NoteListScreen
 
 sealed class BottomNavItem(
     val route: String,
@@ -88,24 +91,26 @@ fun MainScreen(
                 HomeScreen(currentGroupId = uiState.currentGroupId)
             }
             composable(Screen.Calendar.route) {
-                PlaceholderScreen("日历")
+                CalendarScreen(
+                    currentGroupId = uiState.currentGroupId,
+                    onNavigateToEventDetail = { /* TODO: 导航到事件详情 */ },
+                    onNavigateToCreateEvent = { /* TODO: 导航到创建事件 */ }
+                )
             }
             composable(Screen.Tasks.route) {
-                PlaceholderScreen("任务")
+                TaskListScreen(
+                    currentGroupId = uiState.currentGroupId,
+                    onNavigateToTaskDetail = { /* TODO: 导航到任务详情 */ },
+                    onNavigateToCreateTask = { /* TODO: 导航到创建任务 */ }
+                )
             }
             composable(Screen.Notes.route) {
-                PlaceholderScreen("笔记")
+                NoteListScreen(
+                    currentGroupId = uiState.currentGroupId,
+                    onNavigateToNoteDetail = { /* TODO: 导航到笔记详情 */ },
+                    onNavigateToCreateNote = { /* TODO: 导航到创建笔记 */ }
+                )
             }
         }
-    }
-}
-
-@Composable
-fun PlaceholderScreen(title: String) {
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        Text(text = "$title 功能开发中...", style = MaterialTheme.typography.headlineSmall)
     }
 }

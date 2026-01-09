@@ -21,14 +21,16 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
+    currentGroupId: Int?,
     onNavigateToEventDetail: (Int) -> Unit,
     onNavigateToCreateEvent: () -> Unit,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     
-    LaunchedEffect(Unit) {
-        viewModel.loadEvents()
+    LaunchedEffect(currentGroupId) {
+        viewModel.setGroupId(currentGroupId)
+        currentGroupId?.let { viewModel.loadEvents() }
     }
 
     Scaffold(

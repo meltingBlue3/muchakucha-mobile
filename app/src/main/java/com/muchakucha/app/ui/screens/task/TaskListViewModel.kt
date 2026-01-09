@@ -16,7 +16,7 @@ import javax.inject.Inject
 
 data class TaskListUiState(
     val tasks: List<Task> = emptyList(),
-    val currentGroupId: Int = 1, // TODO: 从全局状态获取
+    val currentGroupId: Int? = null,
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -29,11 +29,17 @@ class TaskListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(TaskListUiState())
     val uiState: StateFlow<TaskListUiState> = _uiState.asStateFlow()
 
+    fun setGroupId(groupId: Int?) {
+        _uiState.update { it.copy(currentGroupId = groupId) }
+    }
+
     fun loadTasks() {
+        val groupId = _uiState.value.currentGroupId ?: return
+        
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             
-            when (val result = taskRepository.getTasks(_uiState.value.currentGroupId)) {
+            when (val result = taskRepository.getTasks(groupId)) {
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(
@@ -56,9 +62,11 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun updateTaskStatus(task: Task, newStatus: TaskStatus) {
+        val groupId = _uiState.value.currentGroupId ?: return
+        
         viewModelScope.launch {
             when (taskRepository.updateTask(
-                groupId = _uiState.value.currentGroupId,
+                groupId = groupId,
                 taskId = task.id,
                 title = null,
                 description = null,

@@ -18,14 +18,16 @@ import com.muchakucha.app.domain.model.Note
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteListScreen(
+    currentGroupId: Int?,
     onNavigateToNoteDetail: (Int) -> Unit,
     onNavigateToCreateNote: () -> Unit,
     viewModel: NoteListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     
-    LaunchedEffect(Unit) {
-        viewModel.loadNotes()
+    LaunchedEffect(currentGroupId) {
+        viewModel.setGroupId(currentGroupId)
+        currentGroupId?.let { viewModel.loadNotes() }
     }
 
     Scaffold(
