@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
@@ -110,8 +111,12 @@ class CreateEditEventViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 
-            val startTimeIso = _uiState.value.startTime!!.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
-            val endTimeIso = _uiState.value.endTime!!.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            val startTimeIso = _uiState.value.startTime!!
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            val endTimeIso = _uiState.value.endTime!!
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
             val location = _uiState.value.location.takeIf { it.isNotBlank() }
             val description = _uiState.value.description.takeIf { it.isNotBlank() }
 
