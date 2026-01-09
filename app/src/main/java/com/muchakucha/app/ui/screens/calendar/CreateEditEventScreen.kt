@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.muchakucha.app.ui.components.DateTimePickerField
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,14 +79,14 @@ fun CreateEditEventScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // 开始时间
-            OutlinedTextField(
+            DateTimePickerField(
                 value = uiState.startTime,
                 onValueChange = viewModel::onStartTimeChange,
-                label = { Text("开始时间 *") },
+                label = "开始时间",
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !uiState.isLoading,
-                placeholder = { Text("yyyy-MM-dd HH:mm") },
-                isError = uiState.startTimeError != null
+                isError = uiState.startTimeError != null,
+                required = true
             )
             if (uiState.startTimeError != null) {
                 Text(
@@ -99,14 +100,14 @@ fun CreateEditEventScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // 结束时间
-            OutlinedTextField(
+            DateTimePickerField(
                 value = uiState.endTime,
                 onValueChange = viewModel::onEndTimeChange,
-                label = { Text("结束时间 *") },
+                label = "结束时间",
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !uiState.isLoading,
-                placeholder = { Text("yyyy-MM-dd HH:mm") },
-                isError = uiState.endTimeError != null
+                isError = uiState.endTimeError != null,
+                required = true
             )
             if (uiState.endTimeError != null) {
                 Text(

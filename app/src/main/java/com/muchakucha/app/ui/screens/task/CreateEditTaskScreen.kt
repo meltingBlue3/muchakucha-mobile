@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.muchakucha.app.domain.model.TaskPriority
 import com.muchakucha.app.domain.model.TaskStatus
+import com.muchakucha.app.ui.components.DatePickerField
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,14 +95,13 @@ fun CreateEditTaskScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // 截止日期
-            OutlinedTextField(
+            DatePickerField(
                 value = uiState.dueDate,
                 onValueChange = viewModel::onDueDateChange,
-                label = { Text("截止日期 (可选)") },
+                label = "截止日期 (可选)",
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !uiState.isLoading,
-                placeholder = { Text("yyyy-MM-dd") },
-                singleLine = true
+                required = false
             )
 
             Spacer(modifier = Modifier.height(16.dp))

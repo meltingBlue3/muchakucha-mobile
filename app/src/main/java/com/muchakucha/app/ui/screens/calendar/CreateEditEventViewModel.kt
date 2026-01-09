@@ -16,8 +16,8 @@ import javax.inject.Inject
 
 data class CreateEditEventUiState(
     val title: String = "",
-    val startTime: String = "",
-    val endTime: String = "",
+    val startTime: LocalDateTime? = null,
+    val endTime: LocalDateTime? = null,
     val allDay: Boolean = false,
     val location: String = "",
     val description: String = "",
@@ -70,11 +70,11 @@ class CreateEditEventViewModel @Inject constructor(
         _uiState.update { it.copy(title = title, titleError = null, error = null) }
     }
 
-    fun onStartTimeChange(time: String) {
+    fun onStartTimeChange(time: LocalDateTime?) {
         _uiState.update { it.copy(startTime = time, startTimeError = null, error = null) }
     }
 
-    fun onEndTimeChange(time: String) {
+    fun onEndTimeChange(time: LocalDateTime?) {
         _uiState.update { it.copy(endTime = time, endTimeError = null, error = null) }
     }
 
@@ -93,8 +93,8 @@ class CreateEditEventViewModel @Inject constructor(
     fun saveEvent(groupId: Int, eventId: Int?) {
         // 验证
         val titleError = if (_uiState.value.title.isBlank()) "标题不能为空" else null
-        val startTimeError = if (_uiState.value.startTime.isBlank()) "开始时间不能为空" else null
-        val endTimeError = if (_uiState.value.endTime.isBlank()) "结束时间不能为空" else null
+        val startTimeError = if (_uiState.value.startTime == null) "开始时间不能为空" else null
+        val endTimeError = if (_uiState.value.endTime == null) "结束时间不能为空" else null
 
         if (titleError != null || startTimeError != null || endTimeError != null) {
             _uiState.update {
@@ -110,8 +110,8 @@ class CreateEditEventViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 
-            val startTimeIso = formatForApi(_uiState.value.startTime)
-            val endTimeIso = formatForApi(_uiState.value.endTime)
+            val startTimeIso = _uiState.value.startTime!!.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            val endTimeIso = _uiState.value.endTime!!.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
             val location = _uiState.value.location.takeIf { it.isNotBlank() }
             val description = _uiState.value.description.takeIf { it.isNotBlank() }
 
@@ -157,21 +157,11 @@ class CreateEditEventViewModel @Inject constructor(
         }
     }
 
-    private fun formatForInput(isoTime: String): String {
+    private fun formatForInput(isoTime: String): LocalDateTime? {
         return try {
-            val dateTime = LocalDateTime.parse(isoTime)
-            dateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+            LocalDateTime.parse(isoTime)
         } catch (e: Exception) {
-            isoTime
-        }
-    }
-
-    private fun formatForApi(inputTime: String): String {
-        return try {
-            val dateTime = LocalDateTime.parse(inputTime, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-            dateTime.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
-        } catch (e: Exception) {
-            inputTime
+            null
         }
     }
 }

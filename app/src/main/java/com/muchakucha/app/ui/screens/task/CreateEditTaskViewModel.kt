@@ -12,12 +12,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 data class CreateEditTaskUiState(
     val title: String = "",
     val description: String = "",
-    val dueDate: String = "",
+    val dueDate: LocalDate? = null,
     val status: TaskStatus = TaskStatus.PENDING,
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val titleError: String? = null,
@@ -45,7 +47,7 @@ class CreateEditTaskViewModel @Inject constructor(
                         it.copy(
                             title = task.title,
                             description = task.description ?: "",
-                            dueDate = task.dueDate ?: "",
+                            dueDate = task.dueDate?.let { parseDate(it) },
                             status = task.status,
                             priority = task.priority,
                             isLoading = false
@@ -68,7 +70,7 @@ class CreateEditTaskViewModel @Inject constructor(
         _uiState.update { it.copy(description = description, error = null) }
     }
 
-    fun onDueDateChange(dueDate: String) {
+    fun onDueDateChange(dueDate: LocalDate?) {
         _uiState.update { it.copy(dueDate = dueDate, error = null) }
     }
 
@@ -91,7 +93,7 @@ class CreateEditTaskViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, error = null) }
 
             val description = _uiState.value.description.takeIf { it.isNotBlank() }
-            val dueDate = _uiState.value.dueDate.takeIf { it.isNotBlank() }
+            val dueDate = _uiState.value.dueDate?.toString()
 
             val result = if (taskId != null) {
                 taskRepository.updateTask(
@@ -129,6 +131,14 @@ class CreateEditTaskViewModel @Inject constructor(
                 }
                 else -> {}
             }
+        }
+    }
+
+    private fun parseDate(dateString: String): LocalDate? {
+        return try {
+            LocalDate.parse(dateString)
+        } catch (e: Exception) {
+            null
         }
     }
 }
