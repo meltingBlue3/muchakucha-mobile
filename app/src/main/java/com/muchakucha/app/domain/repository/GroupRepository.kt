@@ -7,6 +7,7 @@ import com.muchakucha.app.domain.model.Result
 import kotlinx.coroutines.flow.Flow
 
 interface GroupRepository {
+    val groupsFlow: Flow<List<Group>>
     suspend fun getMyGroups(): Result<List<Group>>
     suspend fun createGroup(name: String, description: String?): Result<Group>
     suspend fun getGroup(groupId: Int): Result<Group>

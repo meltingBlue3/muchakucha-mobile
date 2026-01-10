@@ -11,6 +11,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,47 +32,88 @@ class MainViewModel @Inject constructor(
     private val preferencesManager: PreferencesManager
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(MainUiState())
-    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+    private val _otherState = MutableStateFlow(
+        MainUiState(
+            isLoading = false,
+            showGroupPicker = false
+        )
+    )
+    
+    // 将 groupsFlow 与 UI 状态合并
+    val uiState: StateFlow<MainUiState> = combine(
+        groupRepository.groupsFlow,
+        _otherState
+    ) { groups, otherState ->
+        MainUiState(
+            currentGroupId = otherState.currentGroupId,
+            currentGroupName = otherState.currentGroupName,
+            groups = groups,
+            isLoading = otherState.isLoading,
+            showGroupPicker = otherState.showGroupPicker
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000),
+        initialValue = MainUiState()
+    )
 
     init {
         loadGroups()
-    }
-
-    fun loadGroups() {
+        // 观察群组变化，如果当前选择的群组不在新列表中，则重新选择
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            
-            when (val result = groupRepository.getMyGroups()) {
-                is Result.Success -> {
-                    val groups = result.data
-                    _uiState.update { it.copy(groups = groups, isLoading = false) }
-                    
-                    // 恢复上次选择的群组，或选择第一个
+            groupRepository.groupsFlow.collect { groups ->
+                val currentGroupId = _otherState.value.currentGroupId
+                // 如果当前有选择的群组，但该群组不在新列表中，需要重新选择
+                if (currentGroupId != null && groups.isNotEmpty() && groups.none { it.id == currentGroupId }) {
+                    // 当前群组不存在了，选择第一个或保存的群组
                     val savedGroupId = preferencesManager.getCurrentGroupId()
                     val groupToSelect = when {
                         savedGroupId != null && groups.any { it.id == savedGroupId } -> {
                             groups.first { it.id == savedGroupId }
                         }
-                        groups.isNotEmpty() -> groups.first()
-                        else -> null
+                        else -> groups.first()
                     }
+                    selectGroup(groupToSelect.id, groupToSelect.name)
+                }
+            }
+        }
+    }
+
+    fun loadGroups() {
+        viewModelScope.launch {
+            _otherState.update { it.copy(isLoading = true) }
+            
+            when (val result = groupRepository.getMyGroups()) {
+                is Result.Success -> {
+                    _otherState.update { it.copy(isLoading = false) }
                     
-                    groupToSelect?.let { selectGroup(it.id, it.name) }
+                    // 加载成功后，如果当前没有选择的群组，则自动选择
+                    val groups = result.data
+                    val currentGroupId = _otherState.value.currentGroupId
+                    if (currentGroupId == null && groups.isNotEmpty()) {
+                        val savedGroupId = preferencesManager.getCurrentGroupId()
+                        val groupToSelect = when {
+                            savedGroupId != null && groups.any { it.id == savedGroupId } -> {
+                                groups.first { it.id == savedGroupId }
+                            }
+                            else -> groups.first()
+                        }
+                        selectGroup(groupToSelect.id, groupToSelect.name)
+                    }
                 }
                 is Result.Error -> {
-                    _uiState.update { it.copy(isLoading = false) }
+                    _otherState.update { it.copy(isLoading = false) }
                 }
                 else -> {
-                    _uiState.update { it.copy(isLoading = false) }
+                    _otherState.update { it.copy(isLoading = false) }
                 }
             }
         }
     }
 
     fun selectGroup(groupId: Int, groupName: String? = null) {
-        val name = groupName ?: _uiState.value.groups.find { it.id == groupId }?.name
-        _uiState.update { 
+        val name = groupName ?: uiState.value.groups.find { it.id == groupId }?.name
+        _otherState.update { 
             it.copy(
                 currentGroupId = groupId,
                 currentGroupName = name,
@@ -81,11 +124,11 @@ class MainViewModel @Inject constructor(
     }
 
     fun showGroupPicker() {
-        _uiState.update { it.copy(showGroupPicker = true) }
+        _otherState.update { it.copy(showGroupPicker = true) }
     }
 
     fun hideGroupPicker() {
-        _uiState.update { it.copy(showGroupPicker = false) }
+        _otherState.update { it.copy(showGroupPicker = false) }
     }
 
     fun logout() {

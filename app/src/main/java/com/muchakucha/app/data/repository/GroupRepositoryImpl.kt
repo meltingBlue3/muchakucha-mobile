@@ -11,16 +11,24 @@ import com.muchakucha.app.domain.model.GroupMemberDetail
 import com.muchakucha.app.domain.model.GroupRole
 import com.muchakucha.app.domain.model.Result
 import com.muchakucha.app.domain.repository.GroupRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 class GroupRepositoryImpl @Inject constructor(
     private val groupApi: GroupApi
 ) : GroupRepository {
 
+    private val _groupsStateFlow = MutableStateFlow<List<Group>>(emptyList())
+    override val groupsFlow: StateFlow<List<Group>> = _groupsStateFlow.asStateFlow()
+
     override suspend fun getMyGroups(): Result<List<Group>> {
         return try {
             val response = groupApi.getMyGroups()
-            Result.Success(response.map { it.toDomain() })
+            val groups = response.map { it.toDomain() }
+            _groupsStateFlow.value = groups
+            Result.Success(groups)
         } catch (e: Exception) {
             Result.Error(e, e.message)
         }
@@ -31,7 +39,12 @@ class GroupRepositoryImpl @Inject constructor(
             val response = groupApi.createGroup(
                 GroupCreateDto(name = name, description = description)
             )
-            Result.Success(response.toDomain())
+            val newGroup = response.toDomain()
+            // 乐观更新：立即添加到列表
+            _groupsStateFlow.value = _groupsStateFlow.value + newGroup
+            // 重新同步确保数据一致性
+            getMyGroups()
+            Result.Success(newGroup)
         } catch (e: Exception) {
             Result.Error(e, e.message)
         }
@@ -52,7 +65,12 @@ class GroupRepositoryImpl @Inject constructor(
                 groupId,
                 GroupUpdateDto(name = name, description = description)
             )
-            Result.Success(response.toDomain())
+            val updatedGroup = response.toDomain()
+            // 更新列表中的群组
+            _groupsStateFlow.value = _groupsStateFlow.value.map { group ->
+                if (group.id == groupId) updatedGroup else group
+            }
+            Result.Success(updatedGroup)
         } catch (e: Exception) {
             Result.Error(e, e.message)
         }
@@ -61,6 +79,8 @@ class GroupRepositoryImpl @Inject constructor(
     override suspend fun deleteGroup(groupId: Int): Result<Unit> {
         return try {
             groupApi.deleteGroup(groupId)
+            // 从列表中移除
+            _groupsStateFlow.value = _groupsStateFlow.value.filter { it.id != groupId }
             Result.Success(Unit)
         } catch (e: Exception) {
             Result.Error(e, e.message)

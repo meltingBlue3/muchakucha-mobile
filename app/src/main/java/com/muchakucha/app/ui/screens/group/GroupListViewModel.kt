@@ -9,6 +9,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,31 +26,48 @@ class GroupListViewModel @Inject constructor(
     private val groupRepository: GroupRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(GroupListUiState())
-    val uiState: StateFlow<GroupListUiState> = _uiState.asStateFlow()
+    private val _loadingState = MutableStateFlow(
+        GroupListUiState(
+            isLoading = false,
+            error = null
+        )
+    )
+
+    // 将 groupsFlow 与加载状态合并
+    val uiState: StateFlow<GroupListUiState> = combine(
+        groupRepository.groupsFlow,
+        _loadingState
+    ) { groups, loadingState ->
+        GroupListUiState(
+            groups = groups,
+            isLoading = loadingState.isLoading,
+            error = loadingState.error
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000),
+        initialValue = GroupListUiState()
+    )
 
     fun loadGroups() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _loadingState.update { it.copy(isLoading = true, error = null) }
             
             when (val result = groupRepository.getMyGroups()) {
                 is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            groups = result.data,
-                            isLoading = false
-                        )
-                    }
+                    _loadingState.update { it.copy(isLoading = false) }
                 }
                 is Result.Error -> {
-                    _uiState.update {
+                    _loadingState.update {
                         it.copy(
                             isLoading = false,
                             error = result.message ?: "加载失败"
                         )
                     }
                 }
-                else -> {}
+                else -> {
+                    _loadingState.update { it.copy(isLoading = false) }
+                }
             }
         }
     }
