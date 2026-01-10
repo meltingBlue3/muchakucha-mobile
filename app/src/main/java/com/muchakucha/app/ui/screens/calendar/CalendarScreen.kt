@@ -32,148 +32,170 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     
     LaunchedEffect(currentGroupId) {
         viewModel.setGroupId(currentGroupId)
-        currentGroupId?.let { viewModel.loadEvents() }
+        if (currentGroupId != null) {
+            when (uiState.viewMode) {
+                CalendarViewMode.MONTH_VIEW -> viewModel.loadEvents()
+                CalendarViewMode.LIST_VIEW -> viewModel.loadListViewEvents()
+            }
+        }
     }
-
-    // 当选中日期变化时，控制底部抽屉显示
-    LaunchedEffect(uiState.selectedDate) {
-        if (uiState.selectedDate != null) {
-            try {
-                if (!sheetState.isVisible) {
-                    sheetState.show()
-                }
-            } catch (e: Exception) {
-                // Sheet state may not be ready, ignore
+    
+    // 当视图模式切换时，加载对应的数据
+    LaunchedEffect(uiState.viewMode) {
+        if (uiState.currentGroupId != null) {
+            when (uiState.viewMode) {
+                CalendarViewMode.MONTH_VIEW -> viewModel.loadEvents()
+                CalendarViewMode.LIST_VIEW -> viewModel.loadListViewEvents()
             }
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // 月份选择器
-            MonthSelector(
-                currentMonth = uiState.currentMonth,
-                onPreviousMonth = { viewModel.previousMonth() },
-                onNextMonth = { viewModel.nextMonth() },
-                onToday = { viewModel.goToToday() }
-            )
+    Column(modifier = Modifier.fillMaxSize()) {
+        // 视图切换控件
+        ViewModeSelector(
+            currentMode = uiState.viewMode,
+            onModeChange = { mode ->
+                viewModel.setViewMode(mode)
+            }
+        )
 
-            Divider()
+        Divider()
 
-            // 主要内容：月视图日历
-            when {
-                uiState.isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                uiState.error != null -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = uiState.error!!,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.loadEvents() }) {
-                            Text("重试")
-                        }
-                    }
-                }
-                else -> {
-                    // 月视图日历
-                    MonthViewCalendar(
-                        calendarDays = uiState.calendarDays,
-                        selectedDate = uiState.selectedDate,
-                        onDateClick = { date ->
-                            viewModel.selectDate(date)
-                        }
-                    )
-                }
+        // 主要内容区域
+        when (uiState.viewMode) {
+            CalendarViewMode.MONTH_VIEW -> {
+                MonthViewContent(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onNavigateToEventDetail = onNavigateToEventDetail
+                )
+            }
+            CalendarViewMode.LIST_VIEW -> {
+                ListViewContent(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onNavigateToEventDetail = onNavigateToEventDetail
+                )
             }
         }
+    }
+}
 
-        // 底部抽屉：显示选中日期的事件
-        if (uiState.selectedDate != null) {
-            ModalBottomSheet(
-                onDismissRequest = { viewModel.clearSelectedDate() },
-                sheetState = sheetState
+@Composable
+fun MonthViewContent(
+    uiState: CalendarUiState,
+    viewModel: CalendarViewModel,
+    onNavigateToEventDetail: (Int) -> Unit
+) {
+    // 月份选择器
+    MonthSelector(
+        currentMonth = uiState.currentMonth,
+        onPreviousMonth = { viewModel.previousMonth() },
+        onNextMonth = { viewModel.nextMonth() },
+        onToday = { viewModel.goToToday() }
+    )
+
+    Divider()
+
+    // 月视图日历
+    when {
+        uiState.isLoading -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    // 日期标题
-                    Text(
-                        text = formatDateHeader(uiState.selectedDate!!),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
-                    
-                    Divider(modifier = Modifier.padding(bottom = 16.dp))
-                    
-                    // 事件列表
-                    val selectedEvents = viewModel.getSelectedDateEvents()
-                    when {
-                        selectedEvents.isEmpty() -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 32.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Event,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(48.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "当日暂无事件",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                        else -> {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(selectedEvents) { event ->
-                                    EventListItem(
-                                        event = event,
-                                        onClick = {
-                                            onNavigateToEventDetail(event.id)
-                                            viewModel.clearSelectedDate()
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
+                CircularProgressIndicator()
+            }
+        }
+        uiState.error != null -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = uiState.error!!,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(onClick = { viewModel.loadEvents() }) {
+                    Text("重试")
                 }
             }
+        }
+        else -> {
+            MonthViewCalendar(
+                calendarDays = uiState.calendarDays,
+                selectedDate = uiState.selectedDate,
+                onDateClick = { date ->
+                    viewModel.selectDate(date)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun ListViewContent(
+    uiState: CalendarUiState,
+    viewModel: CalendarViewModel,
+    onNavigateToEventDetail: (Int) -> Unit
+) {
+    // 时间范围选择器
+    TimeRangeSelector(
+        currentRange = uiState.timeRange,
+        onRangeChange = { range ->
+            viewModel.setTimeRange(range)
+        },
+        onCustomRangeSelected = { start, end ->
+            viewModel.setCustomDateRange(start, end)
+        }
+    )
+
+    Divider()
+
+    // 列表视图
+    when {
+        uiState.isLoadingListView -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+        uiState.error != null -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = uiState.error!!,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(onClick = { viewModel.loadListViewEvents() }) {
+                    Text("重试")
+                }
+            }
+        }
+        else -> {
+            EventListView(
+                groupedEvents = uiState.groupedEvents,
+                selectedDate = uiState.selectedDate,
+                isLoading = uiState.isLoadingListView,
+                onEventClick = { eventId ->
+                    onNavigateToEventDetail(eventId)
+                }
+            )
         }
     }
 }
