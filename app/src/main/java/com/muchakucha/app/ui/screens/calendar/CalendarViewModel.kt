@@ -12,14 +12,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
+data class CalendarDay(
+    val date: LocalDate,
+    val isCurrentMonth: Boolean,
+    val isToday: Boolean,
+    val events: List<Event>
+)
+
 data class CalendarUiState(
     val events: List<Event> = emptyList(),
+    val calendarDays: List<CalendarDay> = emptyList(),
     val currentMonth: String = "",
     val currentGroupId: Int? = null,
+    val selectedDate: LocalDate? = null,
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -64,6 +74,7 @@ class CalendarViewModel @Inject constructor(
                             isLoading = false
                         )
                     }
+                    updateCalendarDays()
                 }
                 is Result.Error -> {
                     _uiState.update {
@@ -79,21 +90,97 @@ class CalendarViewModel @Inject constructor(
     }
 
     fun previousMonth() {
-        currentYearMonth = currentYearMonth.minusMonths(1)
+        val newYearMonth = currentYearMonth.minusMonths(1)
+        clearSelectedDateIfNotInMonth(newYearMonth)
+        currentYearMonth = newYearMonth
         updateMonthDisplay()
         loadEvents()
     }
 
     fun nextMonth() {
-        currentYearMonth = currentYearMonth.plusMonths(1)
+        val newYearMonth = currentYearMonth.plusMonths(1)
+        clearSelectedDateIfNotInMonth(newYearMonth)
+        currentYearMonth = newYearMonth
         updateMonthDisplay()
         loadEvents()
     }
 
     fun goToToday() {
-        currentYearMonth = YearMonth.now()
+        val newYearMonth = YearMonth.now()
+        clearSelectedDateIfNotInMonth(newYearMonth)
+        currentYearMonth = newYearMonth
         updateMonthDisplay()
         loadEvents()
+    }
+
+    private fun clearSelectedDateIfNotInMonth(yearMonth: YearMonth) {
+        val selectedDate = _uiState.value.selectedDate
+        if (selectedDate != null && 
+            (selectedDate.year != yearMonth.year || selectedDate.month != yearMonth.month)) {
+            _uiState.update { it.copy(selectedDate = null) }
+        }
+    }
+
+    fun selectDate(date: LocalDate) {
+        _uiState.update {
+            it.copy(selectedDate = date)
+        }
+    }
+
+    fun clearSelectedDate() {
+        _uiState.update {
+            it.copy(selectedDate = null)
+        }
+    }
+
+    fun getSelectedDateEvents(): List<Event> {
+        val selectedDate = _uiState.value.selectedDate ?: return emptyList()
+        return _uiState.value.calendarDays
+            .find { it.date == selectedDate }
+            ?.events ?: emptyList()
+    }
+
+    private fun getEventsForDate(date: LocalDate): List<Event> {
+        return _uiState.value.events.filter { event ->
+            try {
+                val startDateTime = LocalDateTime.parse(event.startTime)
+                val endDateTime = LocalDateTime.parse(event.endTime)
+                val startDate = startDateTime.toLocalDate()
+                val endDate = endDateTime.toLocalDate()
+
+                // 对于全天事件，直接匹配日期
+                if (event.allDay) {
+                    startDate == date
+                } else {
+                    // 对于跨天事件，判断事件是否覆盖该日期
+                    (date.isAfter(startDate) && date.isBefore(endDate)) ||
+                    date == startDate || date == endDate
+                }
+            } catch (e: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun updateCalendarDays() {
+        val firstDayOfMonth = currentYearMonth.atDay(1)
+        val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value // 1=Monday, 7=Sunday
+        val startDate = firstDayOfMonth.minusDays((firstDayOfWeek - 1).toLong())
+        
+        val today = LocalDate.now()
+        val calendarDays = (0..41).map { offset ->
+            val date = startDate.plusDays(offset.toLong())
+            CalendarDay(
+                date = date,
+                isCurrentMonth = date.month == currentYearMonth.month,
+                isToday = date == today,
+                events = getEventsForDate(date)
+            )
+        }
+
+        _uiState.update {
+            it.copy(calendarDays = calendarDays)
+        }
     }
 
     private fun updateMonthDisplay() {
@@ -101,6 +188,7 @@ class CalendarViewModel @Inject constructor(
         _uiState.update {
             it.copy(currentMonth = currentYearMonth.format(formatter))
         }
+        updateCalendarDays()
     }
 }
 
