@@ -3,6 +3,7 @@ package com.muchakucha.app.data.remote.api
 import com.muchakucha.app.data.remote.dto.NoteCreateDto
 import com.muchakucha.app.data.remote.dto.NoteDto
 import com.muchakucha.app.data.remote.dto.NoteUpdateDto
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -37,6 +38,6 @@ interface NoteApi {
     suspend fun deleteNote(
         @Path("group_id") groupId: Int,
         @Path("note_id") noteId: Int
-    )
+    ): Response<Unit>
 }
 

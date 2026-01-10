@@ -3,6 +3,7 @@ package com.muchakucha.app.data.remote.api
 import com.muchakucha.app.data.remote.dto.EventCreateDto
 import com.muchakucha.app.data.remote.dto.EventDto
 import com.muchakucha.app.data.remote.dto.EventUpdateDto
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -43,6 +44,6 @@ interface EventApi {
     suspend fun deleteEvent(
         @Path("group_id") groupId: Int,
         @Path("event_id") eventId: Int
-    )
+    ): Response<Unit>
 }
 

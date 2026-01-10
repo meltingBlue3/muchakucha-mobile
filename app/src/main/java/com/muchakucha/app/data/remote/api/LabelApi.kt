@@ -4,6 +4,7 @@ import com.muchakucha.app.data.remote.dto.LabelCreateDto
 import com.muchakucha.app.data.remote.dto.LabelDto
 import com.muchakucha.app.data.remote.dto.LabelUpdateDto
 import com.muchakucha.app.data.remote.dto.LabelWithStatsDto
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -41,6 +42,6 @@ interface LabelApi {
     suspend fun deleteLabel(
         @Path("group_id") groupId: Int,
         @Path("label_id") labelId: Int
-    )
+    ): Response<Unit>
 }
 

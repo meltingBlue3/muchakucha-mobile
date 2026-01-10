@@ -3,6 +3,7 @@ package com.muchakucha.app.data.remote.api
 import com.muchakucha.app.data.remote.dto.TaskCreateDto
 import com.muchakucha.app.data.remote.dto.TaskDto
 import com.muchakucha.app.data.remote.dto.TaskUpdateDto
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -43,6 +44,6 @@ interface TaskApi {
     suspend fun deleteTask(
         @Path("group_id") groupId: Int,
         @Path("task_id") taskId: Int
-    )
+    ): Response<Unit>
 }
 

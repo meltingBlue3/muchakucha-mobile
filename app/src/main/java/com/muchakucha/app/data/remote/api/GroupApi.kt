@@ -6,6 +6,7 @@ import com.muchakucha.app.data.remote.dto.GroupMemberAddDto
 import com.muchakucha.app.data.remote.dto.GroupMemberDetailDto
 import com.muchakucha.app.data.remote.dto.GroupMemberUpdateDto
 import com.muchakucha.app.data.remote.dto.GroupUpdateDto
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -30,7 +31,7 @@ interface GroupApi {
     ): GroupDto
 
     @DELETE("/api/groups/{group_id}")
-    suspend fun deleteGroup(@Path("group_id") groupId: Int)
+    suspend fun deleteGroup(@Path("group_id") groupId: Int): Response<Unit>
 
     @GET("/api/groups/{group_id}/members")
     suspend fun getGroupMembers(@Path("group_id") groupId: Int): List<GroupMemberDetailDto>
@@ -39,19 +40,19 @@ interface GroupApi {
     suspend fun addMember(
         @Path("group_id") groupId: Int,
         @Body request: GroupMemberAddDto
-    )
+    ): Response<Unit>
 
     @PUT("/api/groups/{group_id}/members/{user_id}")
     suspend fun updateMemberRole(
         @Path("group_id") groupId: Int,
         @Path("user_id") userId: Int,
         @Body request: GroupMemberUpdateDto
-    )
+    ): Response<Unit>
 
     @DELETE("/api/groups/{group_id}/members/{user_id}")
     suspend fun removeMember(
         @Path("group_id") groupId: Int,
         @Path("user_id") userId: Int
-    )
+    ): Response<Unit>
 }
 
