@@ -46,12 +46,18 @@ fun MainScreen(
     onNavigateToCreateNote: (Int) -> Unit = {},
     onNavigateToGroupList: () -> Unit = {},
     onNavigateToCreateGroup: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {},
+    onLogout: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val uiState by viewModel.uiState.collectAsState()
+    var showMenu by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
     
     val bottomNavItems = listOf(
         BottomNavItem.Home,
@@ -70,8 +76,73 @@ fun MainScreen(
                     )
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: Open drawer */ }) {
-                        Icon(Icons.Default.Menu, contentDescription = "菜单")
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "菜单")
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            // 个人资料
+                            DropdownMenuItem(
+                                text = { Text("个人资料") },
+                                onClick = {
+                                    showMenu = false
+                                    onNavigateToProfile()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.AccountCircle, contentDescription = null)
+                                }
+                            )
+                            
+                            // 设置
+                            DropdownMenuItem(
+                                text = { Text("设置") },
+                                onClick = {
+                                    showMenu = false
+                                    onNavigateToSettings()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Settings, contentDescription = null)
+                                }
+                            )
+                            
+                            // 关于
+                            DropdownMenuItem(
+                                text = { Text("关于") },
+                                onClick = {
+                                    showMenu = false
+                                    onNavigateToAbout()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Info, contentDescription = null)
+                                }
+                            )
+                            
+                            Divider()
+                            
+                            // 退出登录
+                            DropdownMenuItem(
+                                text = { 
+                                    Text(
+                                        "退出登录",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                onClick = {
+                                    showMenu = false
+                                    showLogoutDialog = true
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Logout,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             )
@@ -185,6 +256,31 @@ fun MainScreen(
                     onNavigateToGroupList()
                 },
                 onDismiss = { viewModel.hideGroupPicker() }
+            )
+        }
+
+        // 退出登录确认对话框
+        if (showLogoutDialog) {
+            AlertDialog(
+                onDismissRequest = { showLogoutDialog = false },
+                title = { Text("确认退出") },
+                text = { Text("确定要退出登录吗？") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showLogoutDialog = false
+                            viewModel.logout()
+                            onLogout()
+                        }
+                    ) {
+                        Text("确定", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLogoutDialog = false }) {
+                        Text("取消")
+                    }
+                }
             )
         }
     }

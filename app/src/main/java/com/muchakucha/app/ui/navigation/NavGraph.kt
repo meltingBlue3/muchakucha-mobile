@@ -22,6 +22,9 @@ import com.muchakucha.app.ui.screens.task.CreateEditTaskScreen
 import com.muchakucha.app.ui.screens.task.TaskDetailScreen
 import com.muchakucha.app.ui.screens.note.CreateNoteScreen
 import com.muchakucha.app.ui.screens.note.NoteDetailScreen
+import com.muchakucha.app.ui.screens.settings.SettingsScreen
+import com.muchakucha.app.ui.screens.profile.ProfileScreen
+import com.muchakucha.app.ui.screens.about.AboutScreen
 import com.muchakucha.app.ui.screens.main.MainViewModel
 
 @Composable
@@ -105,6 +108,20 @@ fun MuchakuchaNavHost(
                 },
                 onNavigateToCreateGroup = {
                     navController.navigate(Screen.CreateGroup.route)
+                },
+                onNavigateToProfile = {
+                    navController.navigate(Screen.Profile.route)
+                },
+                onNavigateToSettings = {
+                    navController.navigate(Screen.Settings.route)
+                },
+                onNavigateToAbout = {
+                    navController.navigate(Screen.About.route)
+                },
+                onLogout = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = false }
+                    }
                 }
             )
         }
@@ -312,6 +329,38 @@ fun MuchakuchaNavHost(
         //     val noteId = backStackEntry.arguments?.getInt("noteId") ?: return@composable
         //     // TODO: Implement EditNoteScreen
         // }
+
+        // Profile Screen
+        composable(Screen.Profile.route) {
+            ProfileScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // Settings Screen
+        composable(Screen.Settings.route) {
+            SettingsScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onLogout = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = false }
+                    }
+                }
+            )
+        }
+
+        // About Screen
+        composable(Screen.About.route) {
+            AboutScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
     }
 }
 
