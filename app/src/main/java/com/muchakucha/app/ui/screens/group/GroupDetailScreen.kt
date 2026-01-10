@@ -1,5 +1,6 @@
 package com.muchakucha.app.ui.screens.group
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -16,12 +17,39 @@ fun GroupDetailScreen(
     groupId: Int,
     onNavigateBack: () -> Unit,
     onNavigateToMembers: (Int) -> Unit,
+    onNavigateToEdit: (Int) -> Unit,
     viewModel: GroupDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val canEditOrDelete = viewModel.canEditOrDelete()
     
     LaunchedEffect(groupId) {
         viewModel.loadGroup(groupId)
+    }
+
+    // 删除确认对话框
+    if (uiState.showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.hideDeleteDialog() },
+            title = { Text("删除群组") },
+            text = { Text("确定要删除群组 \"${uiState.group?.name}\" 吗？此操作不可撤销。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteGroup(groupId) {
+                            onNavigateBack()
+                        }
+                    }
+                ) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.hideDeleteDialog() }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -34,8 +62,10 @@ fun GroupDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: 编辑群组 */ }) {
-                        Icon(Icons.Default.Edit, contentDescription = "编辑")
+                    if (canEditOrDelete) {
+                        IconButton(onClick = { onNavigateToEdit(groupId) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "编辑")
+                        }
                     }
                 }
             )
@@ -145,6 +175,34 @@ fun GroupDetailScreen(
                                     imageVector = Icons.Default.ChevronRight,
                                     contentDescription = null
                                 )
+                            }
+                        }
+
+                        // 删除群组按钮（仅对 OWNER/ADMIN 可见）
+                        if (canEditOrDelete) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer
+                                )
+                            ) {
+                                TextButton(
+                                    onClick = { viewModel.showDeleteDialog() },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "删除群组",
+                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                }
                             }
                         }
                     }

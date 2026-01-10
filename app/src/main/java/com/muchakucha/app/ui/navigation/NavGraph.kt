@@ -147,6 +147,35 @@ fun MuchakuchaNavHost(
                 },
                 onNavigateToMembers = {
                     navController.navigate(Screen.MemberManagement.createRoute(groupId))
+                },
+                onNavigateToEdit = {
+                    navController.navigate(Screen.EditGroup.createRoute(groupId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.EditGroup.route,
+            arguments = listOf(navArgument("groupId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val groupId = backStackEntry.arguments?.getInt("groupId") ?: return@composable
+            com.muchakucha.app.ui.screens.group.EditGroupScreen(
+                groupId = groupId,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            route = Screen.MemberManagement.route,
+            arguments = listOf(navArgument("groupId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val groupId = backStackEntry.arguments?.getInt("groupId") ?: return@composable
+            com.muchakucha.app.ui.screens.group.MemberManagementScreen(
+                groupId = groupId,
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }
